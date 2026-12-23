@@ -1,0 +1,6 @@
+/// `{{name:default}}` command templates and a TOML-backed snippet store.
+Package {
+    name: "snippets"
+    src: "."
+    deps: [Dep { name: "toml", source: .Blood }]
+}

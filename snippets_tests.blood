@@ -1,0 +1,52 @@
+namespace snippets
+
+test "Docker Go templates are not parameters" {
+    let cmd = "docker ps --format \"table {{.Names}}\\t{{.Status}}\""
+    assert params(cmd).len() == 0
+    assert render(cmd, Map.new()) == cmd
+}
+
+test "extracts in order and renders values, defaults and leftovers" {
+    let cmd = "kubectl -n {{ns:default}} logs {{pod}} --tail={{lines:100}} && echo {{ns}} {{ .Ignore }}"
+    let found = params(cmd)
+    assert found.len() == 3
+    assert found[0].name == "ns"
+    assert (found[0].default_value.clone() ?? "") == "default"
+    assert found[1].name == "pod"
+    assert found[1].default_value.is_none()
+    let values: Map<str, str> = Map.new()
+    values.insert("ns", "prod")
+    values.insert("pod", "api-0")
+    assert render(cmd, values) == "kubectl -n prod logs api-0 --tail=100 && echo prod {{ .Ignore }}"
+}
+
+test "seeds ten snippets" {
+    let store = Store.default_seeded()
+    assert store.snippets.len() == 10
+    assert store.snippets[0].name == "System Info"
+}
+
+test "TOML round trip with upsert and remove" {
+    let store = Store.default_seeded()
+    store.upsert(Snippet {
+        id: "custom-1",
+        name: "Restart \"Nginx\"",
+        category: "System",
+        command: "sudo systemctl restart nginx\nstatus",
+        send_enter: true,
+        description: "",
+    })
+    assert store.snippets.len() == 11
+    let loaded = Store.from_toml(store.to_toml())?
+    assert loaded.snippets.len() == 11
+    assert loaded.snippets[10].name == "Restart \"Nginx\""
+    assert loaded.snippets[10].command == "sudo systemctl restart nginx\nstatus"
+    assert loaded.remove("default-disk-usage")
+    assert !loaded.remove("does-not-exist")
+    assert loaded.snippets.len() == 10
+}
+
+test "a broken file is reported" {
+    let failed = try { Store.from_toml("snippets = [")?; false } catch { Invalid { .. } => true }
+    assert failed
+}

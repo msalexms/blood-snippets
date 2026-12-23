@@ -1,0 +1,122 @@
+/// The snippet list and its `snippets.toml` form, compatible with ams-term's file.
+namespace snippets
+
+pub struct Snippet {
+    id: str
+    name: str
+    category: str
+    command: str
+    send_enter: bool
+    description: str
+}
+
+pub struct Store {
+    snippets: Vec<Snippet>
+}
+
+@derive(std.Show)
+pub struct Invalid {
+    message: str
+}
+
+/// Replaces the snippet with the same id, or appends it.
+pub fn Store.upsert(mut s: Store, move snippet: Snippet) {
+    for x in mut s.snippets {
+        if x.id == snippet.id {
+            x = move snippet
+            return
+        }
+    }
+    s.snippets.push(move snippet)
+}
+
+pub fn Store.remove(mut s: Store, id: str) -> bool {
+    let before = s.snippets.len()
+    s.snippets.retain { x => x.id != id }
+    s.snippets.len() != before
+}
+
+/// Parses `snippets.toml`. Entries without an id or a command are skipped, so one bad
+/// entry never hides the rest.
+pub fn Store.from_toml(text: str) -> Store fails { Invalid } {
+    let doc = try { toml.parse(text)? } catch { toml.Error { msg, .. } => fail Invalid { message: msg.clone() } }
+    let out = Store { snippets: Vec.new<Snippet>() }
+    let items = doc.get_array("snippets") ?? []
+    for item in items {
+        let id = item.get_str("id") ?? ""
+        let command = item.get_str("command") ?? ""
+        if id.is_empty() || command.is_empty() {
+            continue
+        }
+        out.snippets.push(Snippet {
+            id,
+            command,
+            name: item.get_str("name") ?? "",
+            category: item.get_str("category") ?? "",
+            send_enter: item.get_bool("send_enter") ?? false,
+            description: item.get_str("description") ?? "",
+        })
+    }
+    out
+}
+
+pub fn Store.to_toml(s: Store) -> str {
+    let out = std.bytes.Bytes.new()
+    for x in s.snippets {
+        out.push_str("[[snippets]]\n")
+        push_string(mut out, "id", x.id)
+        push_string(mut out, "name", x.name)
+        push_string(mut out, "category", x.category)
+        push_string(mut out, "command", x.command)
+        out.push_str(if x.send_enter { "send_enter = true\n" } else { "send_enter = false\n" })
+        push_string(mut out, "description", x.description)
+        out.push_str("\n")
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+priv fn push_string(mut out: std.bytes.Bytes, key: str, value: str) {
+    out.push_str(key)
+    out.push_str(" = ")
+    toml.write_toml_basic_str(mut out, value)
+    out.push_str("\n")
+}
+
+/// Ten practical starting snippets across System, Network, Docker and Git.
+pub fn Store.default_seeded() -> Store {
+    let s: Vec<Snippet> = []
+    add(mut s, "default-system-info", "System Info", "System", "uname -a && uptime", true,
+        "Show kernel, hostname, and how long the server has been up.")
+    add(mut s, "default-disk-usage", "Disk Usage", "System", "df -h", true,
+        "Show mounted filesystems and free disk space.")
+    add(mut s, "default-top-processes", "Top Processes", "System", "ps aux --sort=-%cpu | head -n 15", true,
+        "List the top 15 processes by CPU usage.")
+    add(mut s, "default-listening-ports", "Listening Ports", "Network", "ss -tulpn || netstat -tulpn", true,
+        "Show TCP/UDP sockets listening with owning processes.")
+    add(mut s, "default-ip-addresses", "Public & Local IP", "Network", "ip -brief a", true,
+        "Show local network interfaces and their addresses.")
+    add(mut s, "default-docker-ps", "Docker PS", "Docker",
+        "docker ps --format \"table {{.Names}}\\t{{.Status}}\\t{{.Ports}}\"", true,
+        "List running containers with status and published ports.")
+    add(mut s, "default-docker-logs-tail", "Docker Logs Tail", "Docker", "docker logs --tail 100 -f ", false,
+        "Follow the last 100 log lines of a container (type the name first).")
+    add(mut s, "default-git-status-log", "Git Status & Log", "Git", "git status -sb && git log -n 5 --oneline", true,
+        "Show short branch status and the five most recent commits.")
+    add(mut s, "default-tail-syslog", "Tail Syslog", "System",
+        "sudo tail -n 50 -f /var/log/syslog || journalctl -n 50 -f", true,
+        "Follow the last 50 system log lines.")
+    add(mut s, "default-large-files", "Large Files", "System", "du -xh --max-depth=2 . | sort -hr | head -n 20", true,
+        "Find the largest directories under the current path.")
+    Store { snippets: move s }
+}
+
+priv fn add(mut s: Vec<Snippet>, id: str, name: str, category: str, command: str, send_enter: bool, description: str) {
+    s.push(Snippet {
+        id: id.clone(),
+        name: name.clone(),
+        category: category.clone(),
+        command: command.clone(),
+        send_enter,
+        description: description.clone(),
+    })
+}

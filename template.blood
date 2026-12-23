@@ -1,0 +1,110 @@
+/// `{{name}}` / `{{name:default}}` templates. Go-template syntax such as Docker's
+/// `{{.Names}}` (leading dot or spaces) is left alone.
+namespace snippets
+
+pub struct Param {
+    name: str
+    default_value: Option<str>
+}
+
+/// One `{{...}}` occurrence: `text[open..close]` covers the braces too.
+priv struct Token {
+    open: u64
+    close: u64
+    name: str
+    default_value: Option<str>
+}
+
+/// Parameters of `command` in first-seen order, each name once.
+pub fn params(command: str) -> Vec<Param> {
+    let out = Vec.new<Param>()
+    for t in tokens(command) {
+        let seen = false
+        for p in mut out {
+            if p.name == t.name {
+                seen = true
+                if p.default_value.is_none() {
+                    p.default_value = t.default_value.clone()
+                }
+            }
+        }
+        if !seen {
+            out.push(Param { name: t.name.clone(), default_value: t.default_value.clone() })
+        }
+    }
+    out
+}
+
+/// Substitutes each placeholder with its value, else its default, else leaves it as written.
+pub fn render(command: str, values: Map<str, str>) -> str {
+    let out = std.bytes.Bytes.with_capacity(command.len())
+    let done: u64 = 0
+    for t in tokens(command) {
+        out.push_str(command[done..t.open])
+        if values.lookup(t.name) is .Some(v) {
+            out.push_str(v)
+        } else if t.default_value is .Some(d) {
+            out.push_str(d)
+        } else {
+            out.push_str(command[t.open..t.close])
+        }
+        done = t.close
+    }
+    out.push_str(command[done..command.len()])
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+priv fn tokens(command: str) -> Vec<Token> {
+    let out = Vec.new<Token>()
+    let bytes = std.bytes.of_str(command)
+    let len = bytes.len()
+    let i: u64 = 0
+    while i < len {
+        let open = std.bytes.find(bytes, i, len, std.bytes.of_str("{{"))
+        if open == len {
+            break
+        }
+        let end = std.bytes.find(bytes, open + 2, len, std.bytes.of_str("}}"))
+        if end == len {
+            break
+        }
+        let colon = std.bytes.find_byte(bytes, open + 2, end, ':')
+        if is_name(bytes[open + 2..colon]) && !has_brace(bytes[open + 2..end]) {
+            let default_value: Option<str> = if colon < end {
+                .Some(command[colon + 1..end].clone())
+            } else {
+                .None
+            }
+            out.push(Token { open, close: end + 2, name: command[open + 2..colon].clone(), default_value })
+            i = end + 2
+        } else {
+            i = open + 2
+        }
+    }
+    out
+}
+
+priv fn has_brace(s: [u8]) -> bool {
+    for c in s {
+        if c == '{' || c == '}' {
+            return true
+        }
+    }
+    false
+}
+
+priv fn is_name(s: [u8]) -> bool {
+    if s.len() == 0 || !(is_alpha(s[0]) || s[0] == '_') {
+        return false
+    }
+    for c in s {
+        if !(is_alpha(c) || (c >= '0' && c <= '9') || c == '_' || c == '-') {
+            return false
+        }
+    }
+    true
+}
+
+priv fn is_alpha(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
