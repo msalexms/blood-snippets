@@ -75,6 +75,20 @@ pub fn Store.to_toml(s: Store) -> str {
     std.text.from_utf8_lossy(out.view_of())
 }
 
+/// `text` with `snippet` added at the end, leaving what was there as it was. Fails when the
+/// result would not read back as one more snippet.
+pub fn append(text: str, move snippet: Snippet) -> str fails { Invalid } {
+    let before: u64 = Store.from_toml(text)?.snippets.len()
+    let added = Store { snippets: Vec.new<Snippet>() }
+    added.snippets.push(move snippet)
+    let break_line: str = if text.is_empty() || text.ends_with("\n") { "" } else { "\n" }
+    let result: str = "${text}${break_line}\n${added.to_toml()}"
+    if Store.from_toml(result)?.snippets.len() != before + 1u64 {
+        fail Invalid { message: "the new entry would not read back" }
+    }
+    result
+}
+
 priv fn push_string(mut out: std.bytes.Bytes, key: str, value: str) {
     out.push_str(key)
     out.push_str(" = ")

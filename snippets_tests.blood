@@ -50,3 +50,15 @@ test "a broken file is reported" {
     let failed = try { Store.from_toml("snippets = [")?; false } catch { Invalid { .. } => true }
     assert failed
 }
+
+test "appending keeps the file and adds one snippet" {
+    let original = """
+# mine
+[[snippets]]
+id = "1"
+command = "ls"
+"""
+    let added = append(original, Snippet { id: "2", name: "n", category: "c", command: "echo \"x\"", send_enter: false, description: "" })?
+    assert added.starts_with(original)
+    assert Store.from_toml(added)?.snippets.len() == 2u64
+}
