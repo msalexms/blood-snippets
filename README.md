@@ -6,11 +6,11 @@ Requires Blood 0.0.19. Blood is pre-alpha, so expect this library to change with
 
 ## Install
 
-In your `package.blood` (replace `OWNER` with the account that hosts the repository):
+In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "snippets", source: .Git { url: "https://github.com/OWNER/blood-snippets", tag: "v0.2.0" } }
+    Dep { name: "snippets", source: .Git { url: "https://github.com/msalexms/blood-snippets", tag: "v0.2.0" } }
 ]
 ```
 
