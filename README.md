@@ -2,13 +2,13 @@
 
 # blood-snippets
 
-[![CI](https://github.com/msalexms/blood-snippets/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/msalexms/blood-snippets/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/msalexms/blood-snippets?color=d3202f)](https://github.com/msalexms/blood-snippets/releases) ![Blood 0.0.19](https://img.shields.io/badge/Blood-0.0.19-d3202f) ![Platforms: Windows and Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-grey) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-grey)](LICENSE)
+[![CI](https://github.com/msalexms/blood-snippets/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/msalexms/blood-snippets/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/msalexms/blood-snippets?color=d3202f)](https://github.com/msalexms/blood-snippets/releases) ![Blood 0.0.23](https://img.shields.io/badge/Blood-0.0.23-d3202f) ![Platforms: Windows and Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-grey) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-grey)](LICENSE)
 
 **Command snippets for Blood.**
 
 `{{name:default}}` command templates and a small snippet store that reads and writes the TOML file of ams-term. For programs that let people keep the commands they repeat.
 
-Requires Blood 0.0.19. Blood is pre-alpha, so expect this library to change with it.
+Requires Blood 0.0.23. With Blood 0.0.19, use [`v0.2.0`](https://github.com/msalexms/blood-snippets/tree/v0.2.0). Blood is pre-alpha, so expect this library to change with it.
 
 ## Features
 
@@ -25,7 +25,7 @@ In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "snippets", source: .Git { url: "https://github.com/msalexms/blood-snippets", tag: "v0.2.0" } }
+    Dep { name: "snippets", source: .Git { url: "https://github.com/msalexms/blood-snippets", tag: "v0.2.1" } }
 ]
 ```
 
